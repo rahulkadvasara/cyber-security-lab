@@ -1,38 +1,53 @@
-def enc(pt,key):
-    ct='' 
-    for i in pt:
-        if i.islower():
-            ct+=chr((ord(i)+key-97)%26+97)
-        elif i.isupper():
-            ct+=chr((ord(i)+key-65)%26+65)
+# CC
+def enc(pt, key):
+    ct = ''
+    for ch in pt:
+        if ch.islower():
+            ct += chr((ord(ch) - 97 + key) % 26 + 97)
+        elif ch.isupper():
+            ct += chr((ord(ch) - 65 + key) % 26 + 65)
         else:
-            ct+=i  
+            ct += ch
     return ct
 
-def dc(ct,key):
-    pt=''
-    for i in ct:
-        if i.islower():
-            pt+=chr((ord(i)-key-97)%26+97)
-        elif i.isupper():
-            pt+=chr((ord(i)-key-65)%26+65)
+
+def dc(ct, key):
+    pt = ''
+    for ch in ct:
+        if ch.islower():
+            pt += chr((ord(ch) - 97 - key) % 26 + 97)
+        elif ch.isupper():
+            pt += chr((ord(ch) - 65 - key) % 26 + 65)
         else:
-            pt+=i
+            pt += ch
     return pt
 
+
 def ceasor_cipher():
-    msg=input("Enter message:")
-    key=int(input("Enter key:"))
+    key = int(input("Enter key: "))
+    ct = ""
+
     while True:
-        c=int(input("ENter your choice\n1. Encrypt\n2. Decrypt\n3. Exit\n"))
+        c = int(input("\n1. Encrypt\n2. Decrypt\n3. Exit\nEnter choice: "))
+
         match c:
             case 1:
-                ct=enc(msg,key)
-                print("Encrypted: ",ct)
+                msg = input("Enter message: ")
+                ct = enc(msg, key)
+                print("Encrypted:", ct)
+
             case 2:
-                pt=dc(ct,key)
-                print("Decrypted: ",pt)
+                if ct == "":
+                    ct = input("Enter ciphertext: ")
+                pt = dc(ct, key)
+                print("Decrypted:", pt)
+
             case 3:
                 break
 
+            case _:
+                print("Invalid choice")
+
+
+# Run
 ceasor_cipher()

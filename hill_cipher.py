@@ -1,51 +1,126 @@
-def enc(pt,key):
-    n=len(key)
-    r=int(n**0.5)
-    idx=0
-    k=[[-1 for j in range(r)] for i in range(r)]
+# Hill
+def get_key_matrix(key):
+    key = key.upper()
+    n = len(key)
+    r = int(n ** 0.5)
+
+    k = [[0]*r for _ in range(r)]
+    idx = 0
 
     for i in range(r):
         for j in range(r):
-            if key[idx].islower():
-                k[i][j]=ord(key[idx])-97
-            else:
-                k[i][j]=ord(key[idx])-65
-            idx+=1
-    l=len(pt)
-    while l%r!=0:
-        pt+='Z'
-        l+=1
-    ct=''
-    idx=0
+            k[i][j] = ord(key[idx]) - 65
+            idx += 1
 
-    while idx<l:
-        tmp=[[0] for i in range(r)]
-        for i in range(r):
-            if pt[idx+i].islower():
-                tmp[i][0]=ord(pt[idx+i])-97
-            else:
-                tmp[i][0]=ord(pt[idx+i])-65
-        m=0
-        res=[[0] for i in range(r)]
+    return k, r
+
+
+def prepare_text(text, r):
+    text = text.upper()
+    while len(text) % r != 0:
+        text += 'X'
+    return text
+
+
+# 🔐 Encryption
+def enc(pt, key):
+    k, r = get_key_matrix(key)
+    pt = prepare_text(pt, r)
+    ct = ""
+
+    for idx in range(0, len(pt), r):
+        block = [ord(pt[idx+i]) - 65 for i in range(r)]
+        res = [0]*r
+
         for i in range(r):
             for j in range(r):
-                res[i][0]+=k[i][j]*tmp[j][0]
-        for i in range(r):
-            val = res[i][0] % 26
-            if pt[idx + i].isupper():
-                ct += chr(val + 65)
-            else:
-                ct += chr(val + 97)
-        idx+=r
+                res[i] += k[i][j] * block[j]
 
-    
+        for i in range(r):
+            ct += chr((res[i] % 26) + 65)
+
     return ct
 
-def dc(ct,key):
-    pass
+
+# 🔑 Modular inverse helper
+def mod_inv(a, m):
+    for i in range(1, m):
+        if (a * i) % m == 1:
+            return i
+    return -1
 
 
+# 🔁 Matrix inverse (only for 2x2 for simplicity - exam friendly)
+def inverse_key_matrix(k):
+    det = (k[0][0]*k[1][1] - k[0][1]*k[1][0]) % 26
+    inv_det = mod_inv(det, 26)
 
-print(enc("Attack","CDDG"))
+    if inv_det == -1:
+        print("Key not invertible!")
+        return None
 
-# Need to add lower and uppercase condition
+    inv = [
+        [(k[1][1]*inv_det) % 26, (-k[0][1]*inv_det) % 26],
+        [(-k[1][0]*inv_det) % 26, (k[0][0]*inv_det) % 26]
+    ]
+
+    return inv
+
+
+# 🔓 Decryption
+def dec(ct, key):
+    k, r = get_key_matrix(key)
+
+    if r != 2:
+        print("Decryption implemented only for 2x2 key")
+        return ""
+
+    inv_k = inverse_key_matrix(k)
+    if not inv_k:
+        return ""
+
+    pt = ""
+
+    for idx in range(0, len(ct), r):
+        block = [ord(ct[idx+i]) - 65 for i in range(r)]
+        res = [0]*r
+
+        for i in range(r):
+            for j in range(r):
+                res[i] += inv_k[i][j] * block[j]
+
+        for i in range(r):
+            pt += chr((res[i] % 26) + 65)
+
+    return pt
+
+
+# 🎯 Menu Driven (your format)
+def hill_cipher():
+    key = input("Enter key (perfect square length, e.g., 4 letters): ")
+    ct = ""
+
+    while True:
+        c = int(input("\n1. Encrypt\n2. Decrypt\n3. Exit\nEnter choice: "))
+
+        match c:
+            case 1:
+                msg = input("Enter message: ")
+                ct = enc(msg, key)
+                print("Encrypted:", ct)
+
+            case 2:
+                if ct == "":
+                    ct = input("Enter ciphertext: ")
+                pt = dec(ct, key)
+                print("Decrypted:", pt)
+
+            case 3:
+                break
+
+            case _:
+                print("Invalid choice")
+
+
+# Run
+hill_cipher()
